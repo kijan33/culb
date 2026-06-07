@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>culb ID Card Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --border: #2a2a2a;
+    --gold: #c8a84b;
+    --gold-light: #e8c96a;
+    --text: #f0ece0;
+    --muted: #888;
+    --radius: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── BACKGROUND TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(200,168,75,0.08) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(255,255,255,0.015) 39px, rgba(255,255,255,0.015) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(255,255,255,0.015) 39px, rgba(255,255,255,0.015) 40px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 40px 20px 80px; }
+
+  /* ── HEADER ── */
+  .site-header { text-align: center; margin-bottom: 40px; }
+  .site-header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, #8a6a20 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .site-header p { color: var(--muted); font-size: 14px; letter-spacing: 3px; text-transform: uppercase; margin-top: 6px; }
+
+  /* ── FORM PANEL ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 32px;
+  }
+  .panel-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .col-full { grid-column: span 2; }
+  @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } .col-full { grid-column: span 1; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+
+  input[type="text"], input[type="number"], select, input[type="file"] {
+    background: #0d0d0d;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--gold); }
+  select option { background: #1a1a1a; }
+
+  input[type="file"] { cursor: pointer; }
+  input[type="file"]::file-selector-button {
+    background: var(--border);
+    border: none;
+    border-radius: 4px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    margin-right: 10px;
+    padding: 4px 10px;
+  }
+
+  .generate-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+    border: none;
+    border-radius: var(--radius);
+    color: #0d0d0d;
+    cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 4px;
+    margin-top: 20px;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .generate-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .generate-btn:active { transform: translateY(0); }
+
+  /* ── CARD OUTPUT ── */
+  #card-section { display: none; flex-direction: column; align-items: center; gap: 20px; }
+
+  #fan-card {
+    width: 580px;
+    max-width: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 4px solid #fff;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05);
+    background: #fff;
+    font-family: 'Barlow Condensed', Arial, sans-serif;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-header::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.18);
+    pointer-events: none;
+  }
+  .card-header-logo {
+    height: 44px;
+    width: 44px;
+    object-fit: contain;
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+  }
+  .card-header-club {
+    font-family: 'Bebas Neue', 'Barlow Condensed', Arial, sans-serif;
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: 6px;
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+
+  .card-body {
+    display: flex;
+    gap: 18px;
+    padding: 18px;
+    background: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card-photo {
+    width: 150px;
+    min-width: 150px;
+    height: 185px;
+    border: 3px solid #ddd;
+    background: #f5f5f5;
+    overflow: hidden;
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-photo-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 60px; color: #ccc;
+  }
+
+  .card-watermark {
+    position: absolute;
+    right: -10px; bottom: 30px;
+    width: 200px;
+    opacity: 0.07;
+    transform: rotate(-12deg);
+    z-index: 1;
+  }
+
+  .card-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    z-index: 2;
+  }
+  .card-row {
+    border-bottom: 1.5px solid #e8e8e8;
+    padding-bottom: 5px;
+  }
+  .card-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .card-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: #111;
+    margin-top: 1px;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 18px;
+    background: #f0f0f0;
+  }
+  .card-tag {
+    font-family: 'Bebas Neue', 'Barlow Condensed', Arial, sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: #111;
+  }
+  .barcode-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .barcode-bars { display: flex; gap: 2px; align-items: flex-end; }
+  .barcode-num {
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 9px;
+    color: #666;
+    letter-spacing: 1px;
+  }
+
+  /* ── DOWNLOAD BTN ── */
+  .download-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    background: transparent;
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    color: var(--gold);
+    cursor: pointer;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .download-btn:hover { background: var(--gold); color: #0d0d0d; }
+  .download-btn svg { width: 18px; height: 18px; }
+
+  /* ── DIVIDER ── */
+  .divider {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    position: relative;
+    margin: 8px 0;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 38%;
+    height: 1px;
+    background: var(--border);
+  }
+  .divider::before { left: 0; }
+  .divider::after { right: 0; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="site-header">
+    <h1>Fan ID Generator</h1>
+    <p>Create your official supporter card</p>
+  </header>
+
+  <!-- FORM -->
+  <div class="panel">
+    <div class="panel-title">Your Details</div>
+    <div class="form-grid">
+      <div class="field col-full">
+        <label>Profile Photo</label>
+        <input type="file" id="inPhoto" accept="image/*">
+      </div>
+      <div class="field col-full">
+        <label>Full Name</label>
+        <input type="text" id="inName" placeholder="Enter your full name">
+      </div>
+      <div class="field">
+        <label>Nickname</label>
+        <input type="text" id="inNick" placeholder="@handle">
+      </div>
+      <div class="field">
+        <label>Age</label>
+        <input type="number" id="inAge" placeholder="25" min="1" max="120">
+      </div>
+      <div class="field">
+        <label>Country</label>
+        <select id="inCountry">
+          <option value="ETHIOPIA 🇪🇹">🇪🇹 Ethiopia</option>
+          <option value="UK 🇬🇧">🇬🇧 United Kingdom</option>
+          <option value="USA 🇺🇸">🇺🇸 USA</option>
+          <option value="BRAZIL 🇧🇷">🇧🇷 Brazil</option>
+          <option value="SPAIN 🇪🇸">🇪🇸 Spain</option>
+          <option value="GERMANY 🇩🇪">🇩🇪 Germany</option>
+          <option value="FRANCE 🇫🇷">🇫🇷 France</option>
+          <option value="ITALY 🇮🇹">🇮🇹 Italy</option>
+          <option value="NIGERIA 🇳🇬">🇳🇬 Nigeria</option>
+          <option value="KENYA 🇰🇪">🇰🇪 Kenya</option>
+          <option value="EGYPT 🇪🇬">🇪🇬 Egypt</option>
+          <option value="GHANA 🇬🇭">🇬🇭 Ghana</option>
+          <option value="SOUTH AFRICA 🇿🇦">🇿🇦 South Africa</option>
+          <option value="PORTUGAL 🇵🇹">🇵🇹 Portugal</option>
+          <option value="ARGENTINA 🇦🇷">🇦🇷 Argentina</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Supporting Since</label>
+        <select id="inSince">
+          <option value="CHILDHOOD">Childhood</option>
+          <option value="BIRTH">Birth</option>
+          <option value="2000S">2000s</option>
+          <option value="2005">2005</option>
+          <option value="2010">2010</option>
+          <option value="2015">2015</option>
+          <option value="2020S">2020s</option>
+        </select>
+      </div>
+      <div class="field col-full">
+        <label>Favourite Club</label>
+        <select id="inClub">
+          <option value="Arsenal">Arsenal</option>
+          <option value="Liverpool">Liverpool</option>
+          <option value="Manchester United">Manchester United</option>
+          <option value="Chelsea">Chelsea</option>
+          <option value="Manchester City">Manchester City</option>
+          <option value="Barcelona">Barcelona</option>
+          <option value="Real Madrid">Real Madrid</option>
+          <option value="Ethiopia Buna">Ethiopia Buna FC</option>
+        </select>
+      </div>
+    </div>
+    <button class="generate-btn" onclick="generateCard()">Generate Fan ID Card</button>
+  </div>
+
+  <div class="divider">Your Card</div>
+
+  <!-- CARD OUTPUT -->
+  <div id="card-section">
+    <div id="fan-card">
+      <!-- Header -->
+      <div class="card-header" id="cHeader">
+        <img class="card-header-logo" id="logoL" src="" alt="club logo" crossorigin="anonymous">
+        <span class="card-header-club" id="cClubName">ARSENAL</span>
+        <img class="card-header-logo" id="logoR" src="" alt="club logo" crossorigin="anonymous">
+      </div>
+      <!-- Body -->
+      <div class="card-body">
+        <img class="card-watermark" id="cWatermark" src="" alt="" crossorigin="anonymous">
+        <div class="card-photo">
+          <div class="card-photo-placeholder" id="photoPlaceholder">👤</div>
+          <img id="resImg" src="" style="display:none" alt="fan photo">
+        </div>
+        <div class="card-info">
+          <div class="card-row">
+            <div class="card-label" id="lbl1">Name:</div>
+            <div class="card-value" id="resName">—</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label" id="lbl2">Age:</div>
+            <div class="card-value" id="resAge">—</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label" id="lbl3">Country:</div>
+            <div class="card-value" id="resCountry">—</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label" id="lbl4">Supporting Since:</div>
+            <div class="card-value" id="resSince">—</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label" id="lbl5">Nickname:</div>
+            <div class="card-value" id="resNick">—</div>
+          </div>
+        </div>
+      </div>
+      <!-- Footer -->
+      <div class="card-footer" id="cFooter">
+        <span class="card-tag" id="resTag">GUNNERS</span>
+        <div class="barcode-wrap">
+          <div class="barcode-bars" id="barcodeEl"></div>
+          <div class="barcode-num" id="barcodeNum">0000 0000 0000</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="download-btn" onclick="downloadCard()">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      Download Card
+    </button>
+  </div>
+
+</div>
+
+<script>
+const CLUBS = {
+  'Arsenal':           { color: '#DB0007', accent: '#8B0000', tag: 'GUNNERS',    logo: 'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg' },
+  'Liverpool':         { color: '#C8102E', accent: '#6B0619', tag: 'REDS',       logo: 'https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg' },
+  'Manchester United': { color: '#DA291C', accent: '#8B0000', tag: 'RED DEVILS', logo: 'https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg' },
+  'Chelsea':           { color: '#034694', accent: '#012B70', tag: 'BLUES',      logo: 'https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg' },
+  'Manchester City':   { color: '#6CABDD', accent: '#1C5FAD', tag: 'CITIZENS',   logo: 'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg' },
+  'Barcelona':         { color: '#A50044', accent: '#00529F', tag: 'BLAUGRANA',  logo: 'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg' },
+  'Real Madrid':       { color: '#00529F', accent: '#002266', tag: 'LOS BLANCOS',logo: 'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg' },
+  'Ethiopia Buna':     { color: '#078930', accent: '#065920', tag: 'BUNA FC',    logo: 'https://upload.wikimedia.org/wikipedia/en/0/04/Ethiopia_national_football_team_badge.svg' },
+};
+
+function renderBarcode() {
+  const el = document.getElementById('barcodeEl');
+  el.innerHTML = '';
+  for (let i = 0; i < 42; i++) {
+    const bar = document.createElement('div');
+    const w = (i % 7 === 0) ? 3 : (Math.random() > 0.5 ? 2 : 1);
+    const h = (i % 6 === 0) ? 42 : (i % 3 === 0 ? 34 : 28);
+    bar.style.cssText = `width:${w}px;height:${h}px;background:#111;border-radius:1px;flex-shrink:0;`;
+    el.appendChild(bar);
+  }
+  const n = String(Math.floor(Math.random() * 9e12) + 1e12);
+  document.getElementById('barcodeNum').textContent = n.replace(/(\d{4})(\d{4})(\d{4})/, '$1 $2 $3');
+}
+
+function generateCard() {
+  const name    = document.getElementById('inName').value.trim();
+  const nick    = document.getElementById('inNick').value.trim();
+  const age     = document.getElementById('inAge').value.trim();
+  const country = document.getElementById('inCountry').value;
+  const club    = document.getElementById('inClub').value;
+  const since   = document.getElementById('inSince').value;
+  const photo   = document.getElementById('inPhoto').files[0];
+
+  if (!name) { alert('Please enter your name.'); return; }
+
+  const info = CLUBS[club];
+
+  // Populate text
+  document.getElementById('resName').textContent    = name.toUpperCase();
+  document.getElementById('resNick').textContent    = nick || '@fan';
+  document.getElementById('resAge').textContent     = age || '—';
+  document.getElementById('resCountry').textContent = country;
+  document.getElementById('resSince').textContent   = since;
+  document.getElementById('cClubName').textContent  = club.toUpperCase();
+  document.getElementById('resTag').textContent     = info.tag;
+
+  // Colors
+  document.getElementById('cHeader').style.background = `linear-gradient(135deg, ${info.color} 0%, ${info.accent} 100%)`;
+  document.getElementById('cFooter').style.borderTop  = `5px solid ${info.color}`;
+  ['lbl1','lbl2','lbl3','lbl4','lbl5'].forEach(id => {
+    document.getElementById(id).style.color = info.color;
+  });
+
+  // Logos
+  ['logoL','logoR','cWatermark'].forEach(id => {
+    document.getElementById(id).src = info.logo;
+  });
+
+  // Barcode
+  renderBarcode();
+
+  // Photo
+  if (photo) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.getElementById('resImg');
+      img.src = e.target.result;
+      img.style.display = 'block';
+      document.getElementById('photoPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(photo);
+  } else {
+    document.getElementById('resImg').style.display = 'none';
+    document.getElementById('photoPlaceholder').style.display = 'flex';
+  }
+
+  const sec = document.getElementById('card-section');
+  sec.style.display = 'flex';
+  setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}
+
+async function downloadCard() {
+  const card = document.getElementById('fan-card');
+  try {
+    const canvas = await html2canvas(card, {
+      scale: 2, useCORS: true, allowTaint: true,
+      backgroundColor: '#ffffff', logging: false
+    });
+    const link = document.createElement('a');
+    link.download = 'fan-id-card.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch(e) {
+    alert('Download failed. Try long-pressing the card image and saving it.');
+  }
+}
+</script>
+</body>
+</html>
